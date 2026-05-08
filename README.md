@@ -2,14 +2,15 @@
 
 Run a CUPS print server on a remote machine to share USB printers over WiFi. Built primarily to use with Raspberry Pis as a headless server, but there is no reason this wouldn't work on `amd64` machines. Tested and confirmed working on a Raspberry Pi 3B+ (`arm/v7`) and Raspberry Pi 4 (`arm64/v8`).
 
-Container packages available from Docker Hub and Github Container Registry (ghcr.io)
-  - Docker Hub Image: `anujdatar/cups`
-  - GHCR Image: `ghcr.io/anujdatar/cups`
+Container packages are published to GitHub Container Registry (GHCR):
+  - GHCR Image: `ghcr.io/zen3515/cups-docker`
+
+Release builds are triggered by version tags like `v2026.5.8`. Tag builds publish the container image to GHCR and create a GitHub prerelease for the tag.
 
 ## Usage
 Quick start with default parameters
 ```sh
-docker run -d -p 631:631 --device /dev/bus/usb --name cups anujdatar/cups
+docker run -d -p 631:631 --device /dev/bus/usb --name cups ghcr.io/zen3515/cups-docker:latest
 ```
 
 Customizing your container
@@ -23,7 +24,8 @@ docker run -d --name cups \
     -e TZ="America/Gotham" \
     --hostname cups-docker \
     -v <persistent-config-folder>:/etc/cups \
-    anujdatar/cups
+    -v <persistent-hplip-folder>:/var/lib/hp \
+    ghcr.io/zen3515/cups-docker:latest
 ```
 > Note: :P make sure you use valid TZ string, this is just a joke. Also changing the default username and password is highly recommended.
 
@@ -34,7 +36,16 @@ docker run -d --name cups \
 
 #### Optional parameters
 - `name` -> whatever you want to call your docker image. using `cups` in the example above.
-- `volume` -> adds a persistent volume for CUPS config files if you need to migrate or start a new container with the same settings
+- `volume` -> adds persistent volumes for CUPS config files and HPLIP plugin state if you need to migrate or start a new container with the same settings
+
+### HPLIP plugin
+The image installs Debian HPLIP and the matching proprietary HP plugin from OpenPrinting during the image build. The current base image is Debian trixie, where `hplip` is `3.22.10+dfsg0-8.1`, so the baked-in plugin version is `3.22.10`.
+
+For USB HP printers using `hp:/usb/...` device URIs, keep the USB device mount:
+```yaml
+devices:
+    - /dev/bus/usb:/dev/bus/usb
+```
 
 Environment variables that can be changed to suit your needs, use the `-e` tag
 | # | Parameter    | Default            | Type   | Description                       |
@@ -48,7 +59,7 @@ Environment variables that can be changed to suit your needs, use the `-e` tag
 version: "3"
 services:
     cups:
-        image: anujdatar/cups
+        image: ghcr.io/zen3515/cups-docker:latest
         container_name: cups
         restart: unless-stopped
         hostname: cups-docker
@@ -62,6 +73,7 @@ services:
             - TZ="America/Gotham"
         volumes:
             - <persistent-config-path>:/etc/cups
+            - <persistent-hplip-path>:/var/lib/hp
 ```
 
 ## Server Administration

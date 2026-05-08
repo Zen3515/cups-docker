@@ -1,0 +1,13 @@
+#!/command/with-contenv sh
+set -eu
+
+echo "Preparing Avahi and DBus runtime directories"
+
+mkdir -p /run/dbus /run/avahi-daemon
+
+rm -f /run/dbus.pid /run/dbus/pid /run/avahi-daemon/pid
+
+chown messagebus:messagebus /run/dbus
+chown avahi:avahi /run/avahi-daemon
+
+dbus-uuidgen --ensure

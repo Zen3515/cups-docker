@@ -1,0 +1,19 @@
+#!/command/with-contenv bash
+set -euo pipefail
+
+if ! id -u "${CUPSADMIN}" >/dev/null 2>&1; then
+    useradd -r -G lpadmin -M "${CUPSADMIN}"
+fi
+
+printf '%s:%s\n' "${CUPSADMIN}" "${CUPSPASSWORD}" | chpasswd
+
+if [[ -n "${TZ:-}" && -f "/usr/share/zoneinfo/${TZ}" ]]; then
+    ln -fs "/usr/share/zoneinfo/${TZ}" /etc/localtime
+    dpkg-reconfigure --frontend noninteractive tzdata
+else
+    echo "Timezone '${TZ:-}' not found; leaving container timezone unchanged" >&2
+fi
+
+if [[ ! -f /etc/cups/cupsd.conf ]]; then
+    cp -rpn /etc/cups-bak/* /etc/cups/
+fi

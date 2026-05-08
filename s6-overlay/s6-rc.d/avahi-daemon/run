@@ -1,0 +1,9 @@
+#!/command/with-contenv sh
+exec 2>&1
+
+until [ -S /run/dbus/system_bus_socket ]; do
+    sleep 1
+done
+
+echo "Starting Avahi daemon"
+exec /usr/sbin/avahi-daemon --no-chroot
